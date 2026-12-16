@@ -4,14 +4,19 @@
 # Gera um relatório comparativo em texto (.txt) executando os resolvedores
 # de Força Bruta e Backtracking sobre todas as instâncias de um diretório
 # para os problemas de Conjunto Independente (ci), Cobertura de Vértices (cv)
-# e Clique Máxima (clique).#
+# e Clique Máxima (clique), além de permitir exportar o resumo em JSON
+# no mesmo formato do gabarito público.
+#
 # Forma de execução pela linha de comando:
 #     python relatorio.py
+#     python relatorio.py --json
 # ==============================================================================
 
 
 import argparse
+import json
 import pathlib
+import re
 import sys
 import time
 
@@ -165,13 +170,110 @@ def gerar_relatorio_txt(diretorio_instancias, arquivo_saida, limite_s=LIMITE_PAD
     print(f"\nRelatório salvo com sucesso em: {destino}")
 
 
+def _extrair_p(caminho_arquivo):
+    """
+    Extrai o parâmetro de densidade p da instância a partir dos comentários
+    do cabeçalho (ex: '# modelo G(n,p): n=10 p=0.1') ou do nome do arquivo
+    (ex: 'g_n10_p01_1.txt' -> 0.1). Devolve None se não houver densidade p.
+    """
+    caminho = pathlib.Path(caminho_arquivo)
+    with open(caminho, "r", encoding="utf-8") as arq:
+        for linha in arq:
+            texto = linha.strip()
+            if not texto:
+                continue
+            if not texto.startswith("#"):
+                break
+            match = re.search(r"\bp\s*=\s*([0-9]+(?:\.[0-9]+)?)", texto)
+            if match:
+                return float(match.group(1))
+
+    match_nome = re.search(r"_p(\d+)_", caminho.name)
+    if match_nome:
+        digitos = match_nome.group(1)
+        if len(digitos) >= 2:
+            return float(f"{digitos[0]}.{digitos[1:]}")
+        return float(digitos)
+
+    return None
+
+
+def gerar_relatorio_json(
+    diretorio_instancias="instancias/publicas",
+    arquivo_saida="relatorio.json",
+    limite_s=LIMITE_PADRAO_S,
+    resolvedor=backtracking_ci,
+):
+    """
+    Lê todas as instâncias .txt de um diretório, resolve os problemas ci, cv
+    e clique usando o resolvedor informado (padrão: backtracking_ci) e grava
+    o resultado em arquivo JSON no mesmo formato de gabarito_publico.json.
+
+    Devolve o dicionário gerado.
+    """
+    pasta = pathlib.Path(diretorio_instancias)
+    if not pasta.is_dir():
+        raise FileNotFoundError(f"Diretório de instâncias não encontrado: {pasta}")
+
+    arquivos = sorted(pasta.glob("*.txt"))
+    if not arquivos:
+        raise FileNotFoundError(f"Nenhum arquivo .txt encontrado em: {pasta}")
+
+    instancias = []
+    for arq in arquivos:
+        grafo = ler_grafo(arq)
+        p = _extrair_p(arq)
+        instancias.append((p is None, grafo.n, p if p is not None else 0.0, arq.name, p, grafo))
+
+    # Ordena no mesmo padrão do gabarito_publico.json:
+    # primeiro instâncias G(n,p) por (n, p), e depois instâncias sem p (ex: predio_exemplo.txt)
+    instancias.sort(key=lambda item: (item[0], item[1], item[2], item[3]))
+
+    problemas = (
+        ("ci", eh_independente),
+        ("cv", eh_cobertura),
+        ("clique", eh_clique),
+    )
+
+    resultados = {}
+    total = len(instancias)
+    for idx, (_, n, _, nome, p, grafo) in enumerate(instancias, start=1):
+        print(f"[{idx}/{total}] Gerando JSON para {nome} (n={n}, m={grafo.m})...", flush=True)
+        entrada = {
+            "n": n,
+            "m": grafo.m,
+            "p": p,
+        }
+        for prob, verificador in problemas:
+            if prob == "ci":
+                solucao, _ = resolvedor(grafo, limite_s=limite_s)
+            elif prob == "cv":
+                solucao, _ = cobertura_minima(grafo, resolvedor=resolvedor, limite_s=limite_s)
+            elif prob == "clique":
+                solucao, _ = clique_maxima(grafo, resolvedor=resolvedor, limite_s=limite_s)
+
+            if solucao is None:
+                entrada[prob] = None
+            else:
+                if not verificador(grafo, solucao):
+                    raise ValueError(f"Solução inválida gerada para {nome} ({prob}).")
+                entrada[prob] = len(solucao)
+
+        resultados[nome] = entrada
+
+    destino = pathlib.Path(arquivo_saida)
+    destino.write_text(json.dumps(resultados, indent=2, ensure_ascii=False), encoding="utf-8")
+    print(f"\nRelatório JSON salvo com sucesso em: {destino}")
+    return resultados
+
+
 def main(argv=None):
     """
     Ponto de entrada de linha de comando: interpreta os argumentos e dispara
-    a geração do relatório.
+    a geração do relatório (.txt e/ou .json).
     """
     parser = argparse.ArgumentParser(
-        description="Executa todas as instâncias de um diretório e gera uma tabela em arquivo .txt."
+        description="Executa todas as instâncias de um diretório e gera relatório em .txt e/ou .json."
     )
     parser.add_argument(
         "diretorio",
@@ -186,6 +288,14 @@ def main(argv=None):
         help="Caminho do arquivo .txt de saída (padrão: relatorio_resultados.txt).",
     )
     parser.add_argument(
+        "-j",
+        "--json",
+        nargs="?",
+        const="relatorio.json",
+        default=None,
+        help="Gera relatório em JSON no formato do gabarito (padrão quando ativado: relatorio.json).",
+    )
+    parser.add_argument(
         "-l",
         "--limite",
         type=float,
@@ -194,7 +304,10 @@ def main(argv=None):
     )
 
     args = parser.parse_args(argv)
-    gerar_relatorio_txt(args.diretorio, args.saida, limite_s=args.limite)
+    if args.json is not None:
+        gerar_relatorio_json(args.diretorio, args.json, limite_s=args.limite)
+    else:
+        gerar_relatorio_txt(args.diretorio, args.saida, limite_s=args.limite)
     return 0
 
 
