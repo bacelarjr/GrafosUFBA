@@ -20,6 +20,7 @@ Implementação desenvolvida em Python para resolver problemas de **Conjunto Ind
 
 ## Como Executar
 
+Considerando que o computador possui o Pyhon 3.9, a partir do diretório onde está localizado o arquivo main.py, executar a seguinte instrução no terminal:
 ```bash
 python main.py <arquivo> <problema>
 ```
