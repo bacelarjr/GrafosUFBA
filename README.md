@@ -25,7 +25,8 @@ Considerando que o computador possui o Pyhon 3.9, a partir do diretório onde es
 python main.py <arquivo> <problema>
 ```
 Onde `<arquivo>` dever ser substituído pelo caminho onde encontra-se o arquivo com as instâncias:
-e `<problema>` deve ser substituído por um dos seguinte problemas:
+
+E `<problema>` deve ser substituído por um dos seguinte problemas:
 - `ci` — Conjunto Independente Máximo
 - `cv` — Cobertura de Vértices Mínima
 - `clique` — Clique Máxima
