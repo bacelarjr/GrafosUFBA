@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # GrafosUFBA
 =======
 # Trabalho da disciplina Algoritmo e Grafos: Interferência na Rede Sem Fio do Campus
@@ -37,4 +36,3 @@ python main.py publicas/predio_exemplo.txt cv
 ```
 
 A saída exibe uma tabela com os resultados da força bruta e do backtracking (tamanho da solução, vértices em ordem crescente, validação, nós explorados e tempo em milissegundos, ou `excedido` caso ultrapasse o limite de 60 segundos).
->>>>>>> b06b6e2 (Primeiro commit)
