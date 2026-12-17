@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # GrafosUFBA
 =======
 # Trabalho da disciplina Algoritmo e Grafos: Interferência na Rede Sem Fio do Campus
@@ -21,11 +20,13 @@ Implementação desenvolvida em Python para resolver problemas de **Conjunto Ind
 
 ## Como Executar
 
+Considerando que o computador possui o Pyhon 3.9, a partir do diretório onde está localizado o arquivo main.py, executar a seguinte instrução no terminal:
 ```bash
 python main.py <arquivo> <problema>
 ```
+Onde `<arquivo>` dever ser substituído pelo caminho onde encontra-se o arquivo com as instâncias:
 
-Onde `<problema>` deve ser:
+E `<problema>` deve ser substituído por um dos seguinte problemas:
 - `ci` — Conjunto Independente Máximo
 - `cv` — Cobertura de Vértices Mínima
 - `clique` — Clique Máxima
@@ -37,4 +38,3 @@ python main.py publicas/predio_exemplo.txt cv
 ```
 
 A saída exibe uma tabela com os resultados da força bruta e do backtracking (tamanho da solução, vértices em ordem crescente, validação, nós explorados e tempo em milissegundos, ou `excedido` caso ultrapasse o limite de 60 segundos).
->>>>>>> b06b6e2 (Primeiro commit)
